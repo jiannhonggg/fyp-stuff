@@ -82,6 +82,8 @@ class WanT2V:
         self.vae = WanVAE(
             vae_pth=os.path.join(checkpoint_dir, config.vae_checkpoint),
             device=self.device)
+            # changes to handle memory
+            # device=torch.device('cpu'))
 
         logging.info(f"Creating WanModel from {checkpoint_dir}")
         self.model = WanModel.from_pretrained(checkpoint_dir)
@@ -107,7 +109,8 @@ class WanT2V:
         if dit_fsdp:
             self.model = shard_fn(self.model)
         else:
-            self.model.to(self.device)
+            # self.model.to(self.device)
+            pass
 
         self.sample_neg_prompt = config.sample_neg_prompt
 
@@ -257,7 +260,10 @@ class WanT2V:
             if offload_model:
                 self.model.cpu()
                 torch.cuda.empty_cache()
-            if self.rank == 0:
+            if self.rank == 0: 
+                # memory 
+                self.vae.model.to(self.device) # ADD THIS LINE
+                self.vae.model = self.vae.model.to(self.device)
                 videos = self.vae.decode(x0)
 
         del noise, latents
